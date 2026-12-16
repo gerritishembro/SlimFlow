@@ -108,7 +108,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="3dp"
-                android:text="The bubble stays on top of other apps. Press and hold it, speak, then let go."
+                android:text="The bubble stays on top of other apps. Press and hold it, speak, then let go. Say a mode command such as 'translate this to Chinese' or 'make this formal' for the next sentence. Say 'cancel' or tap the bubble to stop a mode."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -518,6 +518,43 @@
                     android:trackTint="#40FFFFFF" />
             </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Clean dictation"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Remove fillers and fix slips with Groq"
+                        android:textColor="@color/text_hint"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchClean"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumbTint="@color/accent"
+                    android:trackTint="#40FFFFFF" />
+            </LinearLayout>
+
             <Button
                 android:id="@+id/btnResetPos"
                 android:layout_width="match_parent"
@@ -558,7 +595,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="2dp"
-                android:text="Hold the button, speak, then let go. The text lands in the box below."
+                android:text="Hold the button, speak, then let go. The text lands in the box below. Say 'translate this to Chinese', 'make this formal' or 'make a list' for the next sentence. Say 'cancel' or tap Cancel mode to stop a mode."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -594,6 +631,22 @@
                 android:textColor="@color/accent_ink"
                 android:textSize="15sp" />
 
+            <Button
+                android:id="@+id/btnCancelMode"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_secondary"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:stateListAnimator="@null"
+                android:text="Cancel mode"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
             <TextView
                 android:id="@+id/txtTestStatus"
                 android:layout_width="match_parent"
@@ -610,7 +663,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="Groq Whisper · temperature 0 · mic only while held"
+            android:text="Groq Whisper · gpt-oss-20b cleanup · mic only while held"
             android:textColor="@color/text_hint"
             android:textSize="11sp" />
     </LinearLayout>
