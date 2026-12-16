@@ -49,16 +49,22 @@ jobs:
             git commit -m "Add Gradle wrapper jar"
             git push origin HEAD:main || true
           fi
+      - name: Run unit tests
+        if: steps.check.outputs.found == 'true'
+        working-directory: android
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
         if: steps.check.outputs.found == 'true'
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Attach SlimFlow.apk to release v1.0
+      - name: Attach SlimFlow.apk to release v1.1
         if: steps.check.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk SlimFlow.apk
           ls -l SlimFlow.apk
-          gh release delete-asset v1.0 app-debug.apk --yes || true
-          gh release upload v1.0 SlimFlow.apk --clobber
+          if ! gh release view v1.1 > /dev/null 2>&1; then
+            gh release create v1.1 --target "$GITHUB_SHA" --title "SlimFlow v1.1" --notes "SlimFlow 1.1: clean dictation, list formatting, rewrite mode and translation mode."
+          fi
+          gh release upload v1.1 SlimFlow.apk --clobber
