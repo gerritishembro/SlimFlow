@@ -1,0 +1,47 @@
+name: Build debug APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Android project
+        id: check
+        run: |
+          if [ -f android/settings.gradle.kts ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Set up JDK 17
+        if: steps.check.outputs.found == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        if: steps.check.outputs.found == 'true'
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform and build tools
+        if: steps.check.outputs.found == 'true'
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Set up Gradle 8.7
+        if: steps.check.outputs.found == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        if: steps.check.outputs.found == 'true'
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Attach SlimFlow.apk to release v1.0
+        if: steps.check.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l android/app/build/outputs/apk/debug/
+          gh release upload v1.0 android/app/build/outputs/apk/debug/app-debug.apk#SlimFlow.apk --clobber
