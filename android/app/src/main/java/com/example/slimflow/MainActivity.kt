@@ -44,8 +44,10 @@ class MainActivity : Activity() {
     private lateinit var seekSize: SeekBar
     private lateinit var txtSizeValue: TextView
     private lateinit var switchBoot: Switch
+    private lateinit var switchClean: Switch
     private lateinit var etTest: EditText
     private lateinit var btnTestTalk: Button
+    private lateinit var btnCancelMode: Button
     private lateinit var txtTestStatus: TextView
 
     private val testRecorder = AudioRecorder()
@@ -78,8 +80,10 @@ class MainActivity : Activity() {
         seekSize = findViewById(R.id.seekSize)
         txtSizeValue = findViewById(R.id.txtSizeValue)
         switchBoot = findViewById(R.id.switchBoot)
+        switchClean = findViewById(R.id.switchClean)
         etTest = findViewById(R.id.etTest)
         btnTestTalk = findViewById(R.id.btnTestTalk)
+        btnCancelMode = findViewById(R.id.btnCancelMode)
         txtTestStatus = findViewById(R.id.txtTestStatus)
     }
 
@@ -244,6 +248,9 @@ class MainActivity : Activity() {
         switchBoot.isChecked = prefs.startOnBoot
         switchBoot.setOnCheckedChangeListener { _, checked -> prefs.startOnBoot = checked }
 
+        switchClean.isChecked = prefs.cleanDictation
+        switchClean.setOnCheckedChangeListener { _, checked -> prefs.cleanDictation = checked }
+
         findViewById<Button>(R.id.btnResetPos).setOnClickListener {
             prefs.resetBubblePosition()
             if (BubbleService.isRunning) BubbleService.refresh(this)
@@ -296,6 +303,10 @@ class MainActivity : Activity() {
                 else -> false
             }
         }
+        btnCancelMode.setOnClickListener {
+            AppModes.controller.reset()
+            setTestStatus("Mode cleared. Normal dictation.", R.color.text_secondary)
+        }
     }
 
     private fun startTestRecording() {
@@ -338,9 +349,28 @@ class MainActivity : Activity() {
                 DictationResult.Silent -> setTestStatus("Silence. Nothing sent.", R.color.text_secondary)
                 DictationResult.Filtered -> setTestStatus("Silence phrase. Nothing typed.", R.color.text_secondary)
                 is DictationResult.Error -> setTestStatus(result.message, R.color.warn)
+                is DictationResult.Mode -> {
+                    val notice = result.notice
+                    val modeLabel = result.mode.label
+                    when {
+                        notice != null && modeLabel != null -> setTestStatus("Mode: $modeLabel ($notice)", R.color.accent)
+                        notice != null -> setTestStatus(notice, R.color.text_secondary)
+                        modeLabel != null -> setTestStatus("Mode: $modeLabel", R.color.accent)
+                        else -> setTestStatus("Normal dictation.", R.color.text_secondary)
+                    }
+                }
                 is DictationResult.Text -> {
                     insertTestText(result.text)
-                    setTestStatus("Typed into the test box.", R.color.accent)
+                    val message = when (result.kind) {
+                        OutputKind.CLEAN -> "Cleaned and typed."
+                        OutputKind.RAW -> "Typed into the test box."
+                        OutputKind.LIST -> "List typed."
+                        OutputKind.TRANSLATED -> "Translated and typed."
+                        OutputKind.REWRITTEN -> "Rewritten and typed."
+                    }
+                    val active = AppModes.controller.mode.label
+                    val suffix = if (active != null) " Mode: $active" else ""
+                    setTestStatus(message + suffix, R.color.accent)
                 }
             }
         }
@@ -379,6 +409,8 @@ class MainActivity : Activity() {
             startBubbleFlow()
         }
         main.postDelayed({ refreshBubbleUi() }, 300)
+        val active = AppModes.controller.mode.label
+        if (active != null) setTestStatus("Mode: $active", R.color.accent)
     }
 
     override fun onDestroy() {
