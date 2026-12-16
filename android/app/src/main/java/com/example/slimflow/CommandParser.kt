@@ -56,8 +56,8 @@ object CommandParser {
     private fun buildRewritePatterns(): List<StylePattern> {
         val thingEn = "(?:this|it|that|the text|my text)"
         val thingNl = "(?:dit|het|dat|de tekst)"
-        val softEn = "(?:more|a bit|slightly|a little|really|very)*"
-        val softNl = "(?:wat|iets|een beetje|meer)*"
+        val softEn = "(?:(?:more|a bit|slightly|a little|really|very) )*"
+        val softNl = "(?:(?:wat|iets|een beetje|meer) )*"
         val result = ArrayList<StylePattern>()
 
         fun add(style: RewriteStyle, vararg cores: String) {
@@ -70,40 +70,40 @@ object CommandParser {
         // Formal
         add(
             RewriteStyle.FORMAL,
-            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)? $softEn formal(?: way| tone| style)?",
-            "(?:rewrite|write|say) $thingEn $softEn formal(?:ly)?",
+            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEnformal(?: way| tone| style)?",
+            "(?:rewrite|write|say) $thingEn\\s+$softEn(?:formal|formally)",
             "formal", "more formal", "formally",
-            "maak $thingNl $softNl formeel",
-            "(?:her)?schrijf $thingNl $softNl formeel",
+            "maak $thingNl\\s+$softNlformeel(?:er)?",
+            "(?:her)?schrijf $thingNl\\s+$softNlformeel(?:er)?",
             "formeler", "formeel", "meer formeel",
             "(?:in )?(?:een )?formele (?:stijl|toon)"
         )
         // Casual
         add(
             RewriteStyle.CASUAL,
-            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)? $softEn (?:casual|informal)(?: way| tone| style)?",
-            "(?:rewrite|write|say) $thingEn $softEn (?:casual(?:ly)?|informal(?:ly)?)",
+            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEn(?:casual|informal)(?: way| tone| style)?",
+            "(?:rewrite|write|say) $thingEn\\s+$softEn(?:casual|informal)(?:ly)?",
             "casual", "more casual", "informal", "informally",
-            "maak $thingNl $softNl (?:casual|informeel)",
-            "casual", "informeel", "informeler", "meer casual", "meer informeel"
+            "maak $thingNl\\s+$softNl(?:casual|informeel|informeler)",
+            "informeel", "informeler", "meer casual", "meer informeel"
         )
         // Shorter
         add(
             RewriteStyle.SHORTER,
-            "(?:make|put) $thingEn $softEn (?:shorter|short|concise|brief)",
+            "(?:make|put) $thingEn\\s+$softEn(?:shorter|short|concise|brief)",
             "shorten $thingEn",
             "shorter", "short", "brief", "concise", "more concise", "be brief", "keep it short",
-            "maak $thingNl $softNl (?:korter|kort)",
+            "maak $thingNl\\s+$softNl(?:korter|kort)",
             "kort $thingNl in",
             "korter", "kort", "beknopter", "wees kort", "houd het kort"
         )
         // Professional
         add(
             RewriteStyle.PROFESSIONAL,
-            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)? $softEn (?:professional|businesslike|business like)(?: way| tone| style)?",
-            "(?:rewrite|write|say) $thingEn $softEn (?:professional|businesslike|business like)(?:ly)?",
+            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEn(?:professional|businesslike|business like)(?: way| tone| style)?",
+            "(?:rewrite|write|say) $thingEn\\s+$softEn(?:professional|businesslike|business like)(?:ly)?",
             "professional", "more professional", "businesslike", "business like",
-            "maak $thingNl $softNl (?:professioneel|zakelijk)",
+            "maak $thingNl\\s+$softNl(?:professioneel|professioneler|zakelijk|zakelijker)",
             "professioneel", "professioneler", "zakelijk", "zakelijker", "meer professioneel", "meer zakelijk"
         )
         return result
@@ -134,8 +134,6 @@ object CommandParser {
         }
         return null
     }
-
-    private fun mostUsefulLanguage(text: String): Boolean = text.isNotBlank()
 
     private fun parseTranslate(trimmed: String): VoiceCommand? {
         for (regex in listOf(TRANSLATE_EN, TRANSLATE_NL)) {
