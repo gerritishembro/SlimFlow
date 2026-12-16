@@ -35,6 +35,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("start_on_boot", false)
         set(v) { sp.edit().putBoolean("start_on_boot", v).apply() }
 
+    /** Clean dictation with the Groq chat model. On by default. */
+    var cleanDictation: Boolean
+        get() = sp.getBoolean("clean_dictation", true)
+        set(v) { sp.edit().putBoolean("clean_dictation", v).apply() }
+
     fun resetBubblePosition() {
         sp.edit().putInt("bubble_x", -1).putInt("bubble_y", -1).apply()
     }
