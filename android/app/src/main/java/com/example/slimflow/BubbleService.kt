@@ -34,13 +34,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
 
-/**
- * Keeps the small SlimFlow bubble on top of other apps.
- * Hold the bubble -> record -> release -> Groq -> type into the focused field.
- * The microphone is open only while the bubble is held.
- */
 class BubbleService : Service() {
-
     companion object {
         const val ACTION_START = "com.example.slimflow.action.START_BUBBLE"
         const val ACTION_STOP = "com.example.slimflow.action.STOP_BUBBLE"
@@ -74,7 +68,6 @@ class BubbleService : Service() {
     private var bubbleView: ImageView? = null
     private var pillView: TextView? = null
     private var params: WindowManager.LayoutParams? = null
-
     private val main = Handler(Looper.getMainLooper())
     private val recorder = AudioRecorder()
     private var state = State.IDLE
@@ -115,11 +108,7 @@ class BubbleService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_REFRESH -> {
-                if (rootView == null) {
-                    stopSelf()
-                } else {
-                    applySizeAndPosition()
-                }
+                if (rootView == null) stopSelf() else applySizeAndPosition()
                 return START_NOT_STICKY
             }
             else -> {
@@ -144,10 +133,7 @@ class BubbleService : Service() {
         val notification = buildNotification()
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                )
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
@@ -157,7 +143,6 @@ class BubbleService : Service() {
         }
     }
 
-    /** Shown only when Android blocks the foreground service (for example at boot on Android 14+). */
     private fun postStartHint() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -234,18 +219,15 @@ class BubbleService : Service() {
         val view = LayoutInflater.from(this).inflate(R.layout.overlay_bubble, null) as LinearLayout
         bubbleView = view.findViewById(R.id.bubble)
         pillView = view.findViewById(R.id.bubblePill)
-
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
         lp.gravity = Gravity.TOP or Gravity.START
         params = lp
-
         bubbleView?.setOnTouchListener { v, e -> onBubbleTouch(v, e) }
         rootView = view
         applySizeAndPosition()
@@ -266,7 +248,6 @@ class BubbleService : Service() {
         val dm = resources.displayMetrics
         val base = (56 * density).toInt()
         bubbleSizePx = (base * prefs.bubbleScale).toInt().coerceAtLeast((36 * density).toInt())
-
         bubbleView?.let { b ->
             val pad = (bubbleSizePx * 0.27f).toInt()
             b.layoutParams = b.layoutParams.apply {
@@ -275,7 +256,6 @@ class BubbleService : Service() {
             }
             b.setPadding(pad, pad, pad, pad)
         }
-
         val pillRoom = (36 * density).toInt()
         val maxX = (dm.widthPixels - bubbleSizePx).coerceAtLeast(0)
         val maxY = (dm.heightPixels - bubbleSizePx - pillRoom).coerceAtLeast(0)
@@ -353,11 +333,19 @@ class BubbleService : Service() {
                     } else {
                         endRecordingAndTranscribe()
                     }
+                } else if (e.actionMasked == MotionEvent.ACTION_UP && AppModes.controller.mode.isActive) {
+                    cancelActiveMode()
                 }
                 return true
             }
         }
         return false
+    }
+
+    private fun cancelActiveMode() {
+        AppModes.controller.reset()
+        setState(State.IDLE)
+        showNotice("Mode cancelled")
     }
 
     private fun cancelPress() {
@@ -399,11 +387,20 @@ class BubbleService : Service() {
         when (result) {
             DictationResult.Silent -> showNotice("Silence. Nothing typed")
             DictationResult.Filtered -> showNotice("Silence phrase. Nothing typed")
-            is DictationResult.Error -> showNotice(result.message)
+            is DictationResult.Error -> {
+                setState(State.IDLE)
+                showNotice(result.message)
+            }
+            is DictationResult.Mode -> {
+                setState(State.IDLE)
+                val notice = result.notice
+                if (notice != null) showNotice(notice)
+            }
             is DictationResult.Text -> {
                 val svc = SlimAccessibilityService.instance
                 if (svc == null || !SlimAccessibilityService.isEnabled(this)) {
                     copyToClipboard(result.text)
+                    setState(State.IDLE)
                     showNotice("Turn on input access. Copied")
                     return
                 }
@@ -415,10 +412,12 @@ class BubbleService : Service() {
                     }
                     is SlimAccessibilityService.InjectResult.NoField -> {
                         copyToClipboard(result.text)
+                        setState(State.IDLE)
                         showNotice("No text field. Copied")
                     }
                     is SlimAccessibilityService.InjectResult.Failed -> {
                         copyToClipboard(result.text)
+                        setState(State.IDLE)
                         showNotice("Could not type. Copied")
                     }
                 }
@@ -439,22 +438,28 @@ class BubbleService : Service() {
         clearNotice()
         val bubble = bubbleView ?: return
         val pill = pillView ?: return
+        val modeLabel = AppModes.controller.mode.label
         when (s) {
             State.IDLE -> {
-                pill.visibility = View.GONE
+                if (modeLabel != null) {
+                    pill.text = modeLabel
+                    pill.visibility = View.VISIBLE
+                } else {
+                    pill.visibility = View.GONE
+                }
                 bubble.setBackgroundResource(R.drawable.bg_bubble_idle)
                 bubble.setImageResource(R.drawable.ic_wave)
                 bubble.imageTintList = ColorStateList.valueOf(getColor(R.color.text_primary))
             }
             State.RECORDING -> {
-                pill.text = "Listening…"
+                pill.text = if (modeLabel != null) "Listening… · $modeLabel" else "Listening…"
                 pill.visibility = View.VISIBLE
                 bubble.setBackgroundResource(R.drawable.bg_bubble_rec)
                 bubble.setImageResource(R.drawable.ic_mic)
                 bubble.imageTintList = ColorStateList.valueOf(Color.WHITE)
             }
             State.TYPING -> {
-                pill.text = "Typing…"
+                pill.text = if (modeLabel != null) "Typing… · $modeLabel" else "Typing…"
                 pill.visibility = View.VISIBLE
                 bubble.setBackgroundResource(R.drawable.bg_bubble_type)
                 bubble.setImageResource(R.drawable.ic_dots)
@@ -482,9 +487,13 @@ class BubbleService : Service() {
     }
 
     private fun hideNotice() {
-        state = State.IDLE
-        pillView?.visibility = View.GONE
         clearNotice()
+        if (AppModes.controller.mode.isActive) {
+            setState(State.IDLE)
+        } else {
+            state = State.IDLE
+            pillView?.visibility = View.GONE
+        }
     }
 
     override fun onDestroy() {
@@ -495,6 +504,7 @@ class BubbleService : Service() {
         rootView?.let {
             try { wm.removeView(it) } catch (_: Exception) {}
         }
+        AppModes.controller.reset()
         rootView = null
         bubbleView = null
         pillView = null
