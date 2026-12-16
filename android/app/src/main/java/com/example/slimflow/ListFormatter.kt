@@ -8,10 +8,10 @@ object FillerFilter {
     fun remove(text: String): String {
         var s = " " + text.trim() + " "
         for (phrase in MULTI) {
-            s = Regex("(?i)(?<=[\\s,;:])" + Regex.escape(phrase) + "(?=[\\s,.;:!?])").replace(s, " ")
+            s = Regex("(?i)(?<=[\\s,;:])" + Regex.escape(phrase) + "[,;:]?(?=[\\s,.;:!?])").replace(s, " ")
         }
         for (word in SINGLE) {
-            s = Regex("(?i)(?<=[\\s,;:])" + Regex.escape(word) + "(?=[\\s,.;:!?])").replace(s, " ")
+            s = Regex("(?i)(?<=[\\s,;:])" + Regex.escape(word) + "[,;:]?(?=[\\s,.;:!?])").replace(s, " ")
         }
         return cleanSpacing(s)
     }
@@ -22,7 +22,7 @@ object FillerFilter {
         s = s.replace(Regex("([,;:])(?:\\s*[,;:])+")) { m -> m.groupValues[1] }
         s = s.replace(Regex("^[\\s,;:.!?-]+"), "")
         s = s.replace(Regex("[\\s]+"), " ")
-        return s.trim()
+        return s.trim().trim(',', ';', ':', '-').trim()
     }
 }
 
@@ -40,15 +40,16 @@ object ListFormatter {
     fun splitItems(text: String): List<String> {
         val t = text.trim().trim(':', ',', ';', '-', '–', '.').trim()
         if (t.isEmpty()) return emptyList()
-        val hasSeparators = t.contains('\n') || t.contains(',') || t.contains(';') ||
-            Regex("\\s+(?:and|en)\\s+", RegexOption.IGNORE_CASE).containsMatchIn(t)
-        if (hasSeparators) {
+        val hasStrongSeparators = t.contains('\n') || t.contains(',') || t.contains(';')
+        if (hasStrongSeparators) {
             return t.split(Regex("[,;\\n]+"))
                 .flatMap { chunk -> chunk.split(Regex("\\s+(?:and|en)\\s+", RegexOption.IGNORE_CASE)) }
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
         }
-        return t.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return t.split(Regex("\\s+")).filter { word ->
+            word.isNotEmpty() && !word.equals("and", ignoreCase = true) && !word.equals("en", ignoreCase = true)
+        }
     }
 
     private fun cleanEdges(raw: String): String {

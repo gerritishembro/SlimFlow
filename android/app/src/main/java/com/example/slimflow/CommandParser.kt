@@ -70,11 +70,11 @@ object CommandParser {
         // Formal
         add(
             RewriteStyle.FORMAL,
-            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEnformal(?: way| tone| style)?",
+            "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+${softEn}formal(?: way| tone| style)?",
             "(?:rewrite|write|say) $thingEn\\s+$softEn(?:formal|formally)",
             "formal", "more formal", "formally",
-            "maak $thingNl\\s+$softNlformeel(?:er)?",
-            "(?:her)?schrijf $thingNl\\s+$softNlformeel(?:er)?",
+            "maak $thingNl\\s+${softNl}form(?:eel|eler|ele)",
+            "(?:her)?schrijf $thingNl\\s+${softNl}form(?:eel|eler|ele)",
             "formeler", "formeel", "meer formeel",
             "(?:in )?(?:een )?formele (?:stijl|toon)"
         )
@@ -84,7 +84,7 @@ object CommandParser {
             "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEn(?:casual|informal)(?: way| tone| style)?",
             "(?:rewrite|write|say) $thingEn\\s+$softEn(?:casual|informal)(?:ly)?",
             "casual", "more casual", "informal", "informally",
-            "maak $thingNl\\s+$softNl(?:casual|informeel|informeler)",
+            "maak $thingNl\\s+$softNl(?:casual|inform(?:eel|eler|ele))",
             "informeel", "informeler", "meer casual", "meer informeel"
         )
         // Shorter
@@ -103,7 +103,7 @@ object CommandParser {
             "(?:make|put) $thingEn(?: sound)?(?: in)?(?: a)?\\s+$softEn(?:professional|businesslike|business like)(?: way| tone| style)?",
             "(?:rewrite|write|say) $thingEn\\s+$softEn(?:professional|businesslike|business like)(?:ly)?",
             "professional", "more professional", "businesslike", "business like",
-            "maak $thingNl\\s+$softNl(?:professioneel|professioneler|zakelijk|zakelijker)",
+            "maak $thingNl\\s+$softNl(?:profession(?:eel|eler|ele)|zakelijk(?:er)?)",
             "professioneel", "professioneler", "zakelijk", "zakelijker", "meer professioneel", "meer zakelijk"
         )
         return result
@@ -212,8 +212,8 @@ object Languages {
     )
 
     fun resolve(raw: String): String? {
-        var s = raw.trim().trim(' ', '.', '!', '?', ',', ';', ':').lowercase()
-        s = s.replace(Regex("\\s+"), " ").trim()
+        var s = raw.trim().lowercase()
+        s = s.replace(Regex("[,.;:!?]+"), " ").replace(Regex("\\s+"), " ").trim()
         for (suffix in listOf(" please", " alsjeblieft", " graag")) {
             if (s.endsWith(suffix)) s = s.removeSuffix(suffix).trim()
         }
