@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SlimFlow</string>
+    <string name="accessibility_label">SlimFlow input access</string>
+    <string name="accessibility_summary">Types SlimFlow dictation into the focused text field</string>
+    <string name="accessibility_description">SlimFlow uses this access only when you release the floating bubble. It types the dictated text into the text field that is focused in the other app. It does not collect or share screen content.</string>
+    <string name="bubble_desc">SlimFlow hold to talk bubble</string>
+    <string name="notification_channel_name">SlimFlow bubble</string>
+    <string name="notification_channel_desc">Keeps the SlimFlow talk bubble on top of other apps</string>
+    <string name="notification_title">SlimFlow</string>
+    <string name="notification_text">Hold the bubble to talk. Tap to open SlimFlow.</string>
+    <string name="notification_stop">Hide bubble</string>
+</resources>
