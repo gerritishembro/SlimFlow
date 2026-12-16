@@ -47,5 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ls -l android/app/build/outputs/apk/debug/
-          gh release upload v1.0 android/app/build/outputs/apk/debug/app-debug.apk#SlimFlow.apk --clobber
+          cp android/app/build/outputs/apk/debug/app-debug.apk SlimFlow.apk
+          ls -l SlimFlow.apk
+          gh release delete-asset v1.0 app-debug.apk --yes || true
+          gh release upload v1.0 SlimFlow.apk --clobber
